@@ -5,7 +5,7 @@ Toàn bộ các phiên bản cập nhật, mã bản dựng (build number), chi 
 ---
 
 ## [v2.0.3 (Build 27)] - 2026-12-03
-- **Commit SHA**: (Sẽ cập nhật sau khi push)
+- **Commit SHA**: `e3668b4`
 - **Mục tiêu**: **Khắc phục lỗi `"JavaScript execution returned a result of an unsupported type"` khi `WKWebView.evaluateJavaScript` gọi hàm `async` trên `nativeBridge`**.
 - **Chi tiết thay đổi**:
   - `ios-photo-app/ios/App/App/Sources/Services/HeadlessEngineViewController.swift`:
