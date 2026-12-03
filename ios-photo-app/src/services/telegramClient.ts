@@ -407,6 +407,148 @@ export async function fetchChannelPhotos(
   }
 }
 
+export interface ChannelPhotosPageResult {
+  photos: PhotoItem[];
+  oldestMessageId: number | null;
+  fetchedMessageCount: number;
+  hasMore: boolean;
+}
+
+/**
+ * Lấy từng trang lịch sử ảnh/video từ Kênh Telegram hỗ trợ phân trang offsetId & tải song song
+ */
+export async function fetchChannelPhotosPage(
+  config: TelegramConfig,
+  options: { limit?: number; offsetId?: number } = {}
+): Promise<ChannelPhotosPageResult> {
+  const limit = options.limit ?? 100;
+  const offsetId =
+    options.offsetId && options.offsetId > 0 ? options.offsetId : undefined;
+
+  if (!config.apiId || !config.apiHash) {
+    return {
+      photos: SAMPLE_PHOTOS,
+      oldestMessageId: null,
+      fetchedMessageCount: SAMPLE_PHOTOS.length,
+      hasMore: false,
+    };
+  }
+
+  if (!config.sessionString && !config.isLoggedIn) {
+    throw new Error(
+      "CHUA_DANG_NHAP: Bạn cần đăng nhập tài khoản Telegram bằng số điện thoại để đọc ảnh từ Kênh lưu trữ."
+    );
+  }
+
+  const client = await initTelegramClient(config);
+  let targetPeer: any = config.channelId;
+  try {
+    targetPeer = await client.getEntity(config.channelId);
+  } catch {
+    try {
+      targetPeer = await client.getEntity(BigInt(config.channelId));
+    } catch {
+      targetPeer = config.channelId;
+    }
+  }
+
+  const cachedIds = await getCachedMessageIds();
+  const messages = await client.getMessages(
+    targetPeer,
+    offsetId ? { limit, offsetId } : { limit }
+  );
+
+  let oldestMessageId: number | null = null;
+  const pendingMedia: Array<{
+    msg: any;
+    isVideo: boolean;
+    duration: number;
+  }> = [];
+
+  for (const msg of messages) {
+    if (typeof msg.id === "number") {
+      if (oldestMessageId === null || msg.id < oldestMessageId) {
+        oldestMessageId = msg.id;
+      }
+    }
+
+    if (!msg.media || typeof msg.id !== "number") continue;
+
+    const isPhoto = !!msg.media.photo;
+    const isVideo = !!(
+      msg.media.document &&
+      (msg.media.document.mimeType?.startsWith("video/") ||
+        msg.media.document.attributes?.some(
+          (a: any) => a.className === "DocumentAttributeVideo"
+        ))
+    );
+
+    if (!isPhoto && !isVideo) continue;
+    if (cachedIds.has(msg.id)) continue;
+
+    let duration = 0;
+    if (isVideo && msg.media.document?.attributes) {
+      const videoAttr = msg.media.document.attributes.find(
+        (a: any) => a.className === "DocumentAttributeVideo"
+      );
+      if (videoAttr && videoAttr.duration) {
+        duration = Math.round(videoAttr.duration);
+      }
+    }
+
+    pendingMedia.push({ msg, isVideo, duration });
+  }
+
+  const CONCURRENCY = 4;
+  for (let i = 0; i < pendingMedia.length; i += CONCURRENCY) {
+    const batch = pendingMedia.slice(i, i + CONCURRENCY);
+    await Promise.allSettled(
+      batch.map(async ({ msg, isVideo, duration }) => {
+        const { author, caption, originalUrl, platform } =
+          parseCaptionAndAuthor(msg.message || "");
+        try {
+          const buffer = await client.downloadMedia(msg.media, {
+            thumb: isVideo ? 1 : 2,
+          });
+          if (buffer) {
+            await savePhotoToCache({
+              messageId: msg.id,
+              id: `tg-${msg.id}`,
+              thumbnailData: buffer,
+              author,
+              caption,
+              originalUrl,
+              groupedId: msg.groupedId ? String(msg.groupedId) : undefined,
+              timestamp: msg.date * 1000,
+              isCarousel: msg.groupedId != null,
+              mediaType: isVideo ? "video" : "photo",
+              duration,
+              platform,
+            });
+            cachedIds.add(msg.id);
+          }
+        } catch (e) {
+          console.warn(`Lỗi tải media tin nhắn ${msg.id}:`, e);
+        }
+      })
+    );
+  }
+
+  const hasMore =
+    messages.length >= limit &&
+    oldestMessageId !== null &&
+    oldestMessageId > 1 &&
+    (!offsetId || oldestMessageId < offsetId);
+
+  const allPhotos = await getCachedPhotosFromDB();
+  return {
+    photos: allPhotos,
+    oldestMessageId,
+    fetchedMessageCount: messages.length,
+    hasMore,
+  };
+}
+
 /**
  * Tải ảnh hoặc video gốc độ phân giải cao nhất (HD Full Resolution) từ Telegram CDN hoặc IndexedDB
  */

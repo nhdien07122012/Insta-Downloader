@@ -3,6 +3,7 @@ import {
   SAMPLE_PHOTOS,
   deleteTelegramPhotos,
   fetchChannelPhotos,
+  fetchChannelPhotosPage,
   fetchFullResolutionPhoto,
   getStoredConfig,
   logoutTelegram,
@@ -247,6 +248,42 @@ async function handleMethod(method: string, params: Record<string, any> = {}): P
 
       return {
         photos: rawRecords.map(rawRecordToDTO),
+        cacheStats: await getCacheStats(),
+      };
+    }
+
+    case "fetchChannelPhotosPage": {
+      const limit = typeof params.limit === "number" ? params.limit : 100;
+      const offsetId =
+        typeof params.offsetId === "number" && params.offsetId > 0
+          ? params.offsetId
+          : undefined;
+      const existingThumbIds = new Set<number>(
+        Array.isArray(params.existingThumbIds) ? params.existingThumbIds : []
+      );
+      const config = await resolveConfig(params);
+      const page = await fetchChannelPhotosPage(config, { limit, offsetId });
+
+      if (!config.apiId || !config.apiHash) {
+        return {
+          photos: page.photos.map(photoItemToDTO),
+          oldestMessageId: page.oldestMessageId,
+          hasMore: page.hasMore,
+          cacheStats: await getCacheStats(),
+        };
+      }
+
+      const rawRecords = await getAllRawRecordsFromDB();
+      for (const rec of rawRecords) {
+        if (!existingThumbIds.has(rec.messageId) && rec.thumbnailData) {
+          sendBufferToNative("thumb", rec.messageId, "jpg", rec.thumbnailData);
+        }
+      }
+
+      return {
+        photos: rawRecords.map(rawRecordToDTO),
+        oldestMessageId: page.oldestMessageId,
+        hasMore: page.hasMore,
         cacheStats: await getCacheStats(),
       };
     }

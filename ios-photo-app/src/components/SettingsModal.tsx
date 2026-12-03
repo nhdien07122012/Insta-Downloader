@@ -812,7 +812,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         {/* Footer App Version & Build */}
         <div className="pt-4 pb-1 text-center border-t border-neutral-800/80">
           <p className="text-[11px] text-neutral-500 font-medium">
-            InstaPhotos v2.0.3 • Build 27 (Native SwiftUI Liquid Glass iOS 26)
+            InstaPhotos v2.0.4 • Build 28 (Native SwiftUI Liquid Glass iOS 26)
           </p>
         </div>
       </div>

@@ -4,6 +4,25 @@ Toàn bộ các phiên bản cập nhật, mã bản dựng (build number), chi 
 
 ---
 
+## [v2.0.4 (Build 28)] - 2026-12-03
+- **Commit SHA**: (Sẽ cập nhật sau khi push)
+- **Mục tiêu**: **Khắc phục lỗi chỉ tải được ảnh đến ngày 24/11/2026 do giới hạn 80 tin nhắn gần nhất — nâng cấp cơ chế phân trang `offsetId` đồng bộ toàn bộ lịch sử kênh**.
+- **Chi tiết thay đổi**:
+  - `ios-photo-app/src/services/telegramClient.ts` & `ios-photo-app/src/nativeBridge.ts`:
+    - Bổ sung `fetchChannelPhotosPage(config, { limit, offsetId })` hỗ trợ phân trang `offsetId` ngược về tin nhắn cũ hơn và tải song song thumbnail theo lô 4 mục (`Promise.allSettled`).
+    - Bổ sung RPC `fetchChannelPhotosPage` trả về kèm `oldestMessageId` và `hasMore`.
+  - `ios-photo-app/ios/App/App/Sources/Services/AppStore.swift` & `LibraryView.swift`:
+    - Lưu con trỏ phân trang `history_cursor_<channelId>` trong `UserDefaults`.
+    - Khi mở app hoặc làm mới trang đầu 100 tin nhắn, tự động kích hoạt đồng bộ nền các trang lịch sử cũ hơn cho đến hết kênh.
+    - Bổ sung nút cuộn vô hạn **"Tải thêm ảnh cũ hơn"** ở cuối lưới thư viện và mục **"Tải toàn bộ lịch sử kênh"** trong menu `...`.
+- **Link tải IPA trực tiếp**: [https://github.com/nhdien07122012/Insta-Downloader/releases/latest/download/InstaPhotos.ipa](https://github.com/nhdien07122012/Insta-Downloader/releases/latest/download/InstaPhotos.ipa)
+- **Lệnh hoàn tác mẫu (Rollback)**:
+  ```bash
+  git revert HEAD --no-edit
+  ```
+
+---
+
 ## [v2.0.3 (Build 27)] - 2026-12-03
 - **Commit SHA**: `e3668b4`
 - **Mục tiêu**: **Khắc phục lỗi `"JavaScript execution returned a result of an unsupported type"` khi `WKWebView.evaluateJavaScript` gọi hàm `async` trên `nativeBridge`**.

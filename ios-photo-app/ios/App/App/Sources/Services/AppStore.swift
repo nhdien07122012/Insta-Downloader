@@ -36,9 +36,13 @@ final class AppStore: ObservableObject {
     @Published var isVersionAlertOpen: Bool = false
     @Published var albumNavPath = NavigationPath()
     @Published var mediaRevision: Int = 0
+    @Published var hasMoreHistory: Bool = true
+    @Published var isLoadingOlder: Bool = false
 
     private weak var engine: HeadlessEngineViewController?
     private var toastTask: Task<Void, Never>?
+    private var oldestScannedMessageId: Int? = nil
+    private var backgroundHistoryTask: Task<Void, Never>? = nil
 
     private init() {
         let meta = MediaCacheManager.shared.loadMetadata()
@@ -48,6 +52,7 @@ final class AppStore: ObservableObject {
             self.config = savedConfig
         }
         self.cacheStats = MediaCacheManager.shared.diskCacheStats()
+        loadHistoryCursor(for: self.config.channelId)
     }
 
     func attachEngine(_ engine: HeadlessEngineViewController) {
@@ -231,9 +236,9 @@ final class AppStore: ObservableObject {
 
         do {
             let res = try await engine.invoke(
-                method: "fetchChannelPhotos",
+                method: "fetchChannelPhotosPage",
                 params: [
-                    "limit": 80,
+                    "limit": 100,
                     "existingThumbIds": existingIds,
                     "config": config.toDictionary(),
                 ]
@@ -246,6 +251,13 @@ final class AppStore: ObservableObject {
                     mediaRevision += 1
                 }
             }
+            if oldestScannedMessageId == nil {
+                if let oldest = res["oldestMessageId"] as? Int, oldest > 0 {
+                    oldestScannedMessageId = oldest
+                }
+                hasMoreHistory = res["hasMore"] as? Bool ?? false
+                saveHistoryCursor(for: config.channelId)
+            }
             updateCacheStats(from: res["cacheStats"])
             persistNativeMetadata()
         } catch {
@@ -257,6 +269,126 @@ final class AppStore: ObservableObject {
             }
         }
         isLoading = false
+
+        if hasMoreHistory && (config.isLoggedIn || !(config.sessionString ?? "").isEmpty) {
+            startBackgroundHistorySync(forceRestart: false)
+        }
+    }
+
+    func loadMoreOlderPhotos() async {
+        guard !isLoadingOlder, hasMoreHistory, let engine else { return }
+        guard let cursor = oldestScannedMessageId ?? photos.map(\.messageId).min(), cursor > 1 else {
+            hasMoreHistory = false
+            saveHistoryCursor(for: config.channelId)
+            return
+        }
+
+        isLoadingOlder = true
+        defer { isLoadingOlder = false }
+
+        let existingIds = MediaCacheManager.shared.existingThumbMessageIds()
+        do {
+            let res = try await engine.invoke(
+                method: "fetchChannelPhotosPage",
+                params: [
+                    "limit": 100,
+                    "offsetId": cursor,
+                    "existingThumbIds": existingIds,
+                    "config": config.toDictionary(),
+                ]
+            )
+            await MediaCacheManager.shared.flushPendingWrites()
+            if let rawPhotos = res["photos"] {
+                let parsed = decodePhotos(from: rawPhotos)
+                if !parsed.isEmpty {
+                    photos = parsed
+                    mediaRevision += 1
+                }
+            }
+
+            let newOldest = res["oldestMessageId"] as? Int
+            let serverHasMore = res["hasMore"] as? Bool ?? false
+            if let newOldest, newOldest > 0, newOldest < cursor {
+                oldestScannedMessageId = newOldest
+                hasMoreHistory = serverHasMore
+            } else {
+                hasMoreHistory = false
+            }
+            saveHistoryCursor(for: config.channelId)
+            updateCacheStats(from: res["cacheStats"])
+            persistNativeMetadata()
+        } catch {
+            if photos.isEmpty {
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    func startBackgroundHistorySync(forceRestart: Bool = false) {
+        guard config.isLoggedIn || !(config.sessionString ?? "").isEmpty else { return }
+
+        if forceRestart {
+            backgroundHistoryTask?.cancel()
+            backgroundHistoryTask = nil
+            clearHistoryCursor(for: config.channelId)
+            showToast("Đang đồng bộ toàn bộ lịch sử kênh...", symbol: "clock.arrow.circlepath")
+        } else if backgroundHistoryTask != nil {
+            return
+        }
+
+        backgroundHistoryTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            defer { self.backgroundHistoryTask = nil }
+
+            if forceRestart {
+                await self.refreshPhotos(isBackground: false)
+            }
+
+            var pageCount = 0
+            while !Task.isCancelled && self.hasMoreHistory && pageCount < 50 {
+                pageCount += 1
+                await self.loadMoreOlderPhotos()
+                if Task.isCancelled || !self.hasMoreHistory {
+                    break
+                }
+                try? await Task.sleep(nanoseconds: 250_000_000)
+            }
+
+            if forceRestart && !Task.isCancelled && !self.hasMoreHistory {
+                self.showToast("Đã đồng bộ toàn bộ \(self.photos.count) ảnh và video", symbol: "checkmark.circle.fill")
+            }
+        }
+    }
+
+    private func historyCursorKey(for channelId: String) -> String {
+        "history_cursor_\(channelId)"
+    }
+
+    private func historyCompleteKey(for channelId: String) -> String {
+        "history_complete_\(channelId)"
+    }
+
+    private func loadHistoryCursor(for channelId: String) {
+        let isComplete = UserDefaults.standard.bool(forKey: historyCompleteKey(for: channelId))
+        hasMoreHistory = !isComplete
+        let saved = UserDefaults.standard.integer(forKey: historyCursorKey(for: channelId))
+        oldestScannedMessageId = saved > 0 ? saved : nil
+    }
+
+    private func saveHistoryCursor(for channelId: String) {
+        if let oldest = oldestScannedMessageId, oldest > 0 {
+            UserDefaults.standard.set(oldest, forKey: historyCursorKey(for: channelId))
+        } else {
+            UserDefaults.standard.removeObject(forKey: historyCursorKey(for: channelId))
+        }
+        UserDefaults.standard.set(!hasMoreHistory, forKey: historyCompleteKey(for: channelId))
+    }
+
+    private func clearHistoryCursor(for channelId: String) {
+        UserDefaults.standard.removeObject(forKey: historyCursorKey(for: channelId))
+        UserDefaults.standard.removeObject(forKey: historyCompleteKey(for: channelId))
+        oldestScannedMessageId = nil
+        hasMoreHistory = true
     }
 
     func ensureHDMedia(for photo: PhotoItem) async -> URL? {
@@ -401,7 +533,15 @@ final class AppStore: ObservableObject {
     // MARK: - Settings, Auth, Link & Scan
 
     func saveConfig(_ newConfig: TelegramConfig) async {
+        let channelChanged = config.channelId != newConfig.channelId
         config = newConfig
+        if channelChanged {
+            backgroundHistoryTask?.cancel()
+            backgroundHistoryTask = nil
+            clearHistoryCursor(for: newConfig.channelId)
+        } else {
+            loadHistoryCursor(for: newConfig.channelId)
+        }
         persistNativeMetadata()
         _ = try? await engine?.invoke(
             method: "saveConfig",
@@ -452,6 +592,8 @@ final class AppStore: ObservableObject {
     }
 
     func logout() async {
+        backgroundHistoryTask?.cancel()
+        backgroundHistoryTask = nil
         _ = try? await engine?.invoke(method: "logoutTelegram")
         var updated = config
         updated.sessionString = ""
@@ -497,6 +639,9 @@ final class AppStore: ObservableObject {
     }
 
     func clearCache() async {
+        backgroundHistoryTask?.cancel()
+        backgroundHistoryTask = nil
+        clearHistoryCursor(for: config.channelId)
         MediaCacheManager.shared.clearAllDiskCache()
         _ = try? await engine?.invoke(method: "clearCache")
         photos = []

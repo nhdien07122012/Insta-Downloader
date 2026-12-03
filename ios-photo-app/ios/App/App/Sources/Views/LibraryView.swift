@@ -121,6 +121,39 @@ struct LibraryView: View {
                             : "Kéo xuống để tải ảnh mới từ Telegram hoặc bấm Thêm để nhập liên kết.",
                         emptySymbol: store.activeFilter == .favorites ? "heart" : "photo.on.rectangle.angled"
                     )
+
+                    if !store.photos.isEmpty && (store.hasMoreHistory || store.isLoadingOlder) {
+                        Group {
+                            if store.isLoadingOlder {
+                                HStack(spacing: 10) {
+                                    ProgressView()
+                                        .controlSize(.small)
+                                        .tint(.white)
+                                    Text("Đang tải thêm ảnh cũ hơn (\(store.photos.count) ảnh)...")
+                                        .font(.caption.weight(.medium))
+                                        .foregroundStyle(.secondary)
+                                }
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 12)
+                            } else {
+                                Button {
+                                    Task { await store.loadMoreOlderPhotos() }
+                                } label: {
+                                    Label("Tải thêm ảnh cũ hơn", systemImage: "arrow.down.circle")
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(.blue)
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 12)
+                                }
+                                .buttonStyle(.plain)
+                                .onAppear {
+                                    Task { await store.loadMoreOlderPhotos() }
+                                }
+                            }
+                        }
+                        .darkFlatCard(cornerRadius: 14)
+                        .padding(.horizontal, 16)
+                    }
                 }
                 .padding(.top, 8)
                 .padding(.bottom, store.isSelectionMode ? 96 : 24)
@@ -260,6 +293,12 @@ struct LibraryView: View {
                             Task { await store.triggerScan(limit: 20) }
                         } label: {
                             Label("Quét 20 tin trên Kênh", systemImage: "antenna.radiowaves.left.and.right")
+                        }
+
+                        Button {
+                            store.startBackgroundHistorySync(forceRestart: true)
+                        } label: {
+                            Label("Tải toàn bộ lịch sử kênh", systemImage: "clock.arrow.circlepath")
                         }
                     }
 
