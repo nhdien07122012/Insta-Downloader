@@ -5,7 +5,7 @@ Toàn bộ các phiên bản cập nhật, mã bản dựng (build number), chi 
 ---
 
 ## [v2.0.2 (Build 26)] - 2026-12-03
-- **Commit SHA**: (Sẽ cập nhật sau khi push)
+- **Commit SHA**: `695057d`
 - **Mục tiêu**: **Khắc phục triệt để lỗi treo vô hạn `"Đang tải ảnh từ Telegram..."` do `CAPBridgeViewController` ghi đè `userContentController` làm mất `nativeBridge`**.
 - **Chi tiết thay đổi**:
   - `ios-photo-app/ios/App/App/Sources/Services/HeadlessEngineViewController.swift`:
