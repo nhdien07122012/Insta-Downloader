@@ -5,10 +5,12 @@ import Capacitor
 @MainActor
 final class RootContainerViewController: UIViewController {
     private let engineVC = HeadlessEngineViewController()
-    private let hostingVC = UIHostingController(
-        rootView: ContentView()
-            .environmentObject(AppStore.shared)
-            .preferredColorScheme(.dark)
+    private let hostingVC: UIHostingController<AnyView> = UIHostingController(
+        rootView: AnyView(
+            ContentView()
+                .environmentObject(AppStore.shared)
+                .preferredColorScheme(.dark)
+        )
     )
 
     override var preferredStatusBarStyle: UIStatusBarStyle {
