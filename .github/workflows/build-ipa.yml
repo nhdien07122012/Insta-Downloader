@@ -36,6 +36,7 @@ jobs:
         run: |
           cd ios-photo-app
           npx cap sync ios
+          sed -i '' 's/\.iOS(\.v18)/.iOS("18.0")/g' ios/App/CapApp-SPM/Package.swift
 
       - name: Select Xcode 26 SDK
         run: |
