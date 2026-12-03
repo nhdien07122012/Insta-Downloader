@@ -7,6 +7,7 @@ import {
   getStoredConfig,
   logoutTelegram,
   requestTelegramCode,
+  resetTelegramClient,
   saveStoredConfig,
   sendInstagramLinkToChannel,
   triggerChannelScan,
@@ -250,8 +251,19 @@ async function handleMethod(method: string, params: Record<string, any> = {}): P
     }
 
     case "saveConfig": {
+      const prev = getStoredConfig();
       const config = params.config as TelegramConfig;
       saveStoredConfig(config);
+      localStorage.setItem("tg_api_id", config.apiId || "");
+      localStorage.setItem("tg_api_hash", config.apiHash || "");
+      localStorage.setItem("tg_phone", config.phoneNumber || "");
+      if (
+        prev.apiId !== config.apiId ||
+        prev.apiHash !== config.apiHash ||
+        prev.sessionString !== config.sessionString
+      ) {
+        await resetTelegramClient();
+      }
       return { ok: true };
     }
 

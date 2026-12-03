@@ -2,6 +2,11 @@ import Foundation
 import SwiftUI
 import UIKit
 
+enum RestoreConfigResult {
+    case success(TelegramConfig)
+    case failure(String)
+}
+
 @MainActor
 final class AppStore: ObservableObject {
     static let shared = AppStore()
@@ -502,30 +507,94 @@ final class AppStore: ObservableObject {
         }
     }
 
-    func restoreConfigFromJSONData(_ data: Data) async -> Bool {
-        guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            return false
+    func restoreConfigFromString(_ rawText: String) async -> RestoreConfigResult {
+        guard let data = rawText.data(using: .utf8) else {
+            return .failure("Dữ liệu văn bản không phải mã UTF-8 hợp lệ.")
         }
-        let cfgDict = (obj["config"] as? [String: Any]) ?? obj
-        let apiId = String(describing: cfgDict["apiId"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        let apiHash = String(describing: cfgDict["apiHash"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !apiId.isEmpty || !apiHash.isEmpty else { return false }
+        return await restoreConfigFromJSONData(data)
+    }
 
-        let sessionString = String(describing: cfgDict["sessionString"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        let loggedFlag = cfgDict["isLoggedIn"] as? Bool ?? false
+    func restoreConfigFromJSONData(_ data: Data) async -> RestoreConfigResult {
+        let rawString =
+            String(data: data, encoding: .utf8) ??
+            String(data: data, encoding: .utf16) ??
+            String(data: data, encoding: .isoLatin1)
+
+        guard let rawString else {
+            return .failure("Không thể giải mã nội dung file sao lưu.")
+        }
+
+        let cleanedText = rawString
+            .replacingOccurrences(of: "\u{FEFF}", with: "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+
+        let parsedObject = parseJSONObject(from: cleanedText)
+        guard let obj = parsedObject else {
+            return .failure("File không đúng định dạng JSON sao lưu.")
+        }
+
+        let cfgDict = (obj["config"] as? [String: Any]) ?? obj
+        let apiId = extractString(cfgDict, keys: ["apiId", "api_id"])
+        let apiHash = extractString(cfgDict, keys: ["apiHash", "api_hash"])
+
+        guard !apiId.isEmpty || !apiHash.isEmpty else {
+            return .failure("File không hợp lệ: không tìm thấy API ID hoặc API Hash.")
+        }
+
+        let botToken = extractString(cfgDict, keys: ["botToken", "bot_token"])
+        let channelId = extractString(cfgDict, keys: ["channelId", "channel_id"])
+        let phoneNumber = extractString(cfgDict, keys: ["phoneNumber", "phone_number", "phone"])
+        let sessionString = extractString(cfgDict, keys: ["sessionString", "session_string", "session"])
+
         let restored = TelegramConfig(
             apiId: apiId,
             apiHash: apiHash,
-            botToken: (cfgDict["botToken"] as? String) ?? config.botToken,
-            channelId: (cfgDict["channelId"] as? String) ?? config.channelId,
-            phoneNumber: cfgDict["phoneNumber"] as? String ?? "",
+            botToken: botToken.isEmpty ? config.botToken : botToken,
+            channelId: channelId.isEmpty ? config.channelId : channelId,
+            phoneNumber: phoneNumber,
             sessionString: sessionString,
-            isLoggedIn: loggedFlag && !sessionString.isEmpty
+            isLoggedIn: !sessionString.isEmpty
         )
+
         await saveConfig(restored)
-        showToast("Khôi phục cấu hình từ iCloud thành công", symbol: "icloud.and.arrow.down.fill")
+        showToast("Khôi phục cấu hình thành công", symbol: "icloud.and.arrow.down.fill")
         await refreshPhotos(isBackground: false)
-        return true
+        return .success(restored)
+    }
+
+    private func parseJSONObject(from text: String) -> [String: Any]? {
+        if let directData = text.data(using: .utf8),
+           let direct = try? JSONSerialization.jsonObject(with: directData) as? [String: Any] {
+            return direct
+        }
+        guard let startIdx = text.firstIndex(of: "{"),
+              let endIdx = text.lastIndex(of: "}"),
+              startIdx < endIdx else {
+            return nil
+        }
+        let slice = String(text[startIdx...endIdx])
+        guard let sliceData = slice.data(using: .utf8) else { return nil }
+        return try? JSONSerialization.jsonObject(with: sliceData) as? [String: Any]
+    }
+
+    private func extractString(_ dict: [String: Any], keys: [String]) -> String {
+        for key in keys {
+            guard let raw = dict[key], !(raw is NSNull) else { continue }
+            if let str = raw as? String {
+                let trimmed = str.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !trimmed.isEmpty {
+                    return trimmed
+                }
+                continue
+            }
+            if raw is Bool {
+                continue
+            }
+            if let num = raw as? NSNumber {
+                return String(num.int64Value)
+            }
+        }
+        return ""
     }
 
     // MARK: - Deep Link & Clipboard
@@ -607,7 +676,17 @@ final class AppStore: ObservableObject {
         if let cfgDict = res["config"] as? [String: Any],
            let data = try? JSONSerialization.data(withJSONObject: cfgDict),
            let decodedConfig = try? JSONDecoder().decode(TelegramConfig.self, from: data) {
-            config = decodedConfig
+            let decodedHasCredentials = !decodedConfig.apiId.isEmpty || !decodedConfig.apiHash.isEmpty
+            let nativeHasCredentials = !config.apiId.isEmpty || !config.apiHash.isEmpty
+
+            if decodedHasCredentials || !nativeHasCredentials {
+                config = decodedConfig
+            } else {
+                let nativeConfigSnapshot = config
+                Task {
+                    await self.saveConfig(nativeConfigSnapshot)
+                }
+            }
         }
 
         if let favs = res["favorites"] as? [String] {

@@ -4,6 +4,27 @@ Toàn bộ các phiên bản cập nhật, mã bản dựng (build number), chi 
 
 ---
 
+## [v2.0.1 (Build 25)] - 2026-12-03
+- **Commit SHA**: (Sẽ cập nhật sau khi push)
+- **Mục tiêu**: **Khắc phục triệt để lỗi không thể khôi phục file cấu hình JSON của các phiên bản trước từ Tệp / iCloud Drive** và bổ sung tính năng khôi phục trực tiếp từ Clipboard JSON.
+- **Chi tiết thay đổi**:
+  - `ios-photo-app/ios/App/App/Sources/Views/SettingsView.swift`:
+    - Mở rộng `allowedContentTypes` của `.fileImporter` thành `[.json, .plainText, .text, .data]` để chọn được cả file `.json`, `.txt` hoặc file không đuôi lưu từ Share Sheet iOS các bản cũ.
+    - Đọc file bảo mật bằng `NSFileCoordinator().coordinate(...)` trên background task, giúp tự động tải file đang nằm trên iCloud Drive (chưa tải về máy) thay vì đọc đồng bộ thất bại.
+    - Bổ sung nút **Khôi phục từ Clipboard (JSON)** trong tab Sao lưu.
+  - `ios-photo-app/ios/App/App/Sources/Services/AppStore.swift`:
+    - Viết lại `restoreConfigFromJSONData` hỗ trợ `NSNumber` (khi `apiId` / `channelId` lưu dạng số), loại bỏ UTF-8 BOM/văn bản bọc ngoài JSON, bỏ qua giá trị `NSNull`, hỗ trợ cả `snake_case` và `camelCase`, tự nhận diện trạng thái đăng nhập khi có `sessionString`.
+    - Bảo vệ `applyBootstrapResponse` không ghi đè cấu hình vừa khôi phục bằng cấu hình trống từ JS `localStorage`.
+  - `ios-photo-app/src/services/telegramClient.ts` & `ios-photo-app/src/nativeBridge.ts`:
+    - Bổ sung `resetTelegramClient()` để ngắt client MTProto cũ ngay khi lưu cấu hình mới từ file backup, đồng thời đồng bộ `tg_api_id`, `tg_api_hash`, `tg_phone`, `tg_session`.
+- **Link tải IPA trực tiếp**: [https://github.com/nhdien07122012/Insta-Downloader/releases/latest/download/InstaPhotos.ipa](https://github.com/nhdien07122012/Insta-Downloader/releases/latest/download/InstaPhotos.ipa)
+- **Lệnh hoàn tác mẫu (Rollback)**:
+  ```bash
+  git revert HEAD --no-edit
+  ```
+
+---
+
 ## [v2.0.0 (Build 24)] - 2026-12-03
 - **Commit SHA**: `1507672`
 - **Mục tiêu**: **Tái thiết kế toàn bộ giao diện ứng dụng sang Native SwiftUI Liquid Glass chuẩn Apple iOS 26+** với 100% thành phần điều hướng gốc (`TabView` + `NavigationStack` + `.toolbar`), hiệu ứng thấu kính khúc xạ quang học iOS 26, trình xem ảnh/video ProMotion 120Hz không chớp nháy, bộ icon 3 biến thể Sáng/Tối/Clear-Tinted và biên dịch trực tiếp bằng Xcode 26 / iOS 26 SDK trên CI.

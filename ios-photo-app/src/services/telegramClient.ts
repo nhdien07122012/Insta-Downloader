@@ -289,6 +289,18 @@ export async function logoutTelegram(): Promise<void> {
 }
 
 /**
+ * Ngắt kết nối client hiện tại mà không xóa session (dùng khi khôi phục hoặc đổi cấu hình)
+ */
+export async function resetTelegramClient(): Promise<void> {
+  if (globalClient) {
+    try {
+      await globalClient.disconnect();
+    } catch {}
+    globalClient = null;
+  }
+}
+
+/**
  * Lấy danh sách ảnh trực tiếp từ Kênh Telegram với hỗ trợ IndexedDB Persistent Cache
  */
 export async function fetchChannelPhotos(

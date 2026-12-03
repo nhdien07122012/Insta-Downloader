@@ -76,7 +76,7 @@ struct SettingsView: View {
                 offlineCacheSection
 
                 VStack(spacing: 4) {
-                    Text("InstaPhotos v2.0.0 • Build 24")
+                    Text("InstaPhotos v2.0.1 • Build 25")
                         .font(.caption2.weight(.semibold))
                         .foregroundStyle(.secondary)
                     Text("Native SwiftUI Liquid Glass iOS 26")
@@ -145,7 +145,7 @@ struct SettingsView: View {
         }
         .fileImporter(
             isPresented: $isImporterPresented,
-            allowedContentTypes: [.json],
+            allowedContentTypes: [.json, .plainText, .text, .data],
             allowsMultipleSelection: false
         ) { result in
             handleImportedFile(result)
@@ -452,6 +452,15 @@ struct SettingsView: View {
                 .liquidGlassButton(prominent: true, tint: .green)
 
                 Button {
+                    restoreFromClipboardJSON()
+                } label: {
+                    Label("Khôi phục từ Clipboard (JSON)", systemImage: "doc.on.clipboard")
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 4)
+                }
+                .liquidGlassButton()
+
+                Button {
                     copyConfigToClipboard()
                 } label: {
                     Label("Sao chép cấu hình vào Clipboard", systemImage: "doc.on.doc")
@@ -648,26 +657,85 @@ struct SettingsView: View {
         statusBanner = "Đã sao chép cấu hình vào bộ nhớ tạm."
     }
 
+    private func restoreFromClipboardJSON() {
+        guard let raw = UIPasteboard.general.string?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !raw.isEmpty else {
+            statusBanner = "Bộ nhớ tạm (Clipboard) hiện đang trống."
+            return
+        }
+        statusBanner = "Đang khôi phục cấu hình từ Clipboard..."
+        Task {
+            let outcome = await store.restoreConfigFromString(raw)
+            applyRestoreOutcome(outcome)
+        }
+    }
+
     private func handleImportedFile(_ result: Result<[URL], Error>) {
         switch result {
         case .success(let urls):
             guard let url = urls.first else { return }
-            let access = url.startAccessingSecurityScopedResource()
-            defer {
-                if access { url.stopAccessingSecurityScopedResource() }
-            }
-            guard let data = try? Data(contentsOf: url) else {
-                statusBanner = "Không thể đọc file đã chọn."
-                return
-            }
+            statusBanner = "Đang tải và đọc file cấu hình từ Tệp / iCloud Drive..."
             Task {
-                let ok = await store.restoreConfigFromJSONData(data)
-                statusBanner = ok
-                    ? "Khôi phục cấu hình từ iCloud Drive thành công."
-                    : "File sao lưu không hợp lệ hoặc thiếu API ID / API Hash."
+                do {
+                    let data = try await Task.detached(priority: .userInitiated) {
+                        try readCoordinatedFileData(from: url)
+                    }.value
+                    let outcome = await store.restoreConfigFromJSONData(data)
+                    applyRestoreOutcome(outcome)
+                } catch {
+                    statusBanner = "Không thể đọc file đã chọn: \(error.localizedDescription)"
+                }
             }
         case .failure(let error):
             statusBanner = error.localizedDescription
         }
     }
+
+    private func applyRestoreOutcome(_ outcome: RestoreConfigResult) {
+        switch outcome {
+        case .success(let restored):
+            formConfig = restored
+            phone = restored.phoneNumber ?? ""
+            statusBanner = "Khôi phục cấu hình thành công."
+        case .failure(let reason):
+            statusBanner = reason
+        }
+    }
+}
+
+private func readCoordinatedFileData(from url: URL) throws -> Data {
+    let hasAccess = url.startAccessingSecurityScopedResource()
+    defer {
+        if hasAccess {
+            url.stopAccessingSecurityScopedResource()
+        }
+    }
+
+    var coordinatorError: NSError?
+    var readError: Error?
+    var fileData: Data?
+
+    let coordinator = NSFileCoordinator()
+    coordinator.coordinate(readingItemAt: url, options: [], error: &coordinatorError) { coordinatedURL in
+        do {
+            fileData = try Data(contentsOf: coordinatedURL)
+        } catch {
+            readError = error
+        }
+    }
+
+    if let coordinatorError {
+        throw coordinatorError
+    }
+    if let readError {
+        throw readError
+    }
+    guard let fileData else {
+        throw NSError(
+            domain: "InstaPhotos",
+            code: -1,
+            userInfo: [NSLocalizedDescriptionKey: "File trống hoặc chưa tải xong từ iCloud Drive."]
+        )
+    }
+    return fileData
 }

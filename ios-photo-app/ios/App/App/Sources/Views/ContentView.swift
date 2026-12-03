@@ -104,7 +104,7 @@ struct ContentView: View {
         .alert("InstaPhotos", isPresented: $store.isVersionAlertOpen) {
             Button("Đóng", role: .cancel) {}
         } message: {
-            Text("Phiên bản 2.0.0 (Build 24)\nGiao diện Native SwiftUI Liquid Glass iOS 26+")
+            Text("Phiên bản 2.0.1 (Build 25)\nGiao diện Native SwiftUI Liquid Glass iOS 26+")
         }
     }
 
