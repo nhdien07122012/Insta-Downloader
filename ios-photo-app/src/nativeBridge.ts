@@ -178,6 +178,26 @@ function readFavorites(): string[] {
   }
 }
 
+async function resolveConfig(params: Record<string, any> = {}): Promise<TelegramConfig> {
+  const stored = getStoredConfig();
+  const incoming = params.config as TelegramConfig | undefined;
+  if (incoming && (incoming.apiId || incoming.apiHash)) {
+    const changed =
+      stored.apiId !== incoming.apiId ||
+      stored.apiHash !== incoming.apiHash ||
+      stored.sessionString !== incoming.sessionString;
+    saveStoredConfig(incoming);
+    localStorage.setItem("tg_api_id", incoming.apiId || "");
+    localStorage.setItem("tg_api_hash", incoming.apiHash || "");
+    localStorage.setItem("tg_phone", incoming.phoneNumber || "");
+    if (changed) {
+      await resetTelegramClient();
+    }
+    return incoming;
+  }
+  return stored;
+}
+
 async function handleMethod(method: string, params: Record<string, any> = {}): Promise<any> {
   switch (method) {
     case "bootstrap": {
@@ -208,7 +228,7 @@ async function handleMethod(method: string, params: Record<string, any> = {}): P
       const existingThumbIds = new Set<number>(
         Array.isArray(params.existingThumbIds) ? params.existingThumbIds : []
       );
-      const config = getStoredConfig();
+      const config = await resolveConfig(params);
       const fetched = await fetchChannelPhotos(config, limit);
 
       if (!config.apiId || !config.apiHash) {
@@ -233,7 +253,7 @@ async function handleMethod(method: string, params: Record<string, any> = {}): P
 
     case "fetchFullResolution": {
       const messageId = Number(params.messageId);
-      const config = getStoredConfig();
+      const config = await resolveConfig(params);
       const url = await fetchFullResolutionPhoto(config, messageId);
       const rec = await getRawRecordFromDB(messageId);
       const ext: "jpg" | "mp4" = rec?.mediaType === "video" ? "mp4" : "jpg";
@@ -295,13 +315,15 @@ async function handleMethod(method: string, params: Record<string, any> = {}): P
     }
 
     case "sendMediaLink": {
-      await sendInstagramLinkToChannel(getStoredConfig(), String(params.url || ""));
+      const config = await resolveConfig(params);
+      await sendInstagramLinkToChannel(config, String(params.url || ""));
       return { ok: true };
     }
 
     case "triggerScan": {
       const limit = typeof params.limit === "number" ? params.limit : 20;
-      const ok = await triggerChannelScan(getStoredConfig(), limit);
+      const config = await resolveConfig(params);
+      const ok = await triggerChannelScan(config, limit);
       return { ok };
     }
 
@@ -309,8 +331,9 @@ async function handleMethod(method: string, params: Record<string, any> = {}): P
       const messageIds: number[] = Array.isArray(params.messageIds)
         ? params.messageIds.map(Number)
         : [];
+      const config = await resolveConfig(params);
       await removePhotosFromCache(messageIds);
-      await deleteTelegramPhotos(getStoredConfig(), messageIds);
+      await deleteTelegramPhotos(config, messageIds);
       return { ok: true, cacheStats: await getCacheStats() };
     }
 

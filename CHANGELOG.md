@@ -4,6 +4,26 @@ Toàn bộ các phiên bản cập nhật, mã bản dựng (build number), chi 
 
 ---
 
+## [v2.0.2 (Build 26)] - 2026-12-03
+- **Commit SHA**: (Sẽ cập nhật sau khi push)
+- **Mục tiêu**: **Khắc phục triệt để lỗi treo vô hạn `"Đang tải ảnh từ Telegram..."` do `CAPBridgeViewController` ghi đè `userContentController` làm mất `nativeBridge`**.
+- **Chi tiết thay đổi**:
+  - `ios-photo-app/ios/App/App/Sources/Services/HeadlessEngineViewController.swift`:
+    - Chuyển đăng ký `WKScriptMessageHandler("nativeBridge")` từ `webViewConfiguration(for:)` sang `capacitorDidLoad()` (chạy *sau* `prepareWebView` của Capacitor 8, đảm bảo `window.webkit.messageHandlers.nativeBridge` luôn tồn tại khi trang web khởi chạy).
+    - Bổ sung timeout 15 giây cho `waitUntilReady()` để giao diện không bao giờ bị treo xoay vô hạn.
+  - `ios-photo-app/ios/App/App/SceneDelegate.swift`:
+    - Gắn `AppStore.shared.attachEngine(engineVC)` **trước** khi truy cập `engineVC.view` để bắt sự kiện `ready` sớm.
+  - `ios-photo-app/ios/App/App/Sources/Services/MediaCacheManager.swift`, `AppStore.swift`, `PhotoGridView.swift` & `ios-photo-app/src/nativeBridge.ts`:
+    - Bổ sung `flushPendingWrites()` và `mediaRevision` để đồng bộ ghi đĩa trước khi cập nhật UI lưới ảnh.
+    - Truyền `config` trực tiếp qua `resolveConfig(params)` trong mọi RPC (`fetchChannelPhotos`, `fetchFullResolution`, `sendMediaLink`, `triggerScan`, `deletePhotos`) và đồng bộ cấu hình native -> JS trước khi tải ảnh.
+- **Link tải IPA trực tiếp**: [https://github.com/nhdien07122012/Insta-Downloader/releases/latest/download/InstaPhotos.ipa](https://github.com/nhdien07122012/Insta-Downloader/releases/latest/download/InstaPhotos.ipa)
+- **Lệnh hoàn tác mẫu (Rollback)**:
+  ```bash
+  git revert HEAD --no-edit
+  ```
+
+---
+
 ## [v2.0.1 (Build 25)] - 2026-12-03
 - **Commit SHA**: `e6d95b5`
 - **Mục tiêu**: **Khắc phục triệt để lỗi không thể khôi phục file cấu hình JSON của các phiên bản trước từ Tệp / iCloud Drive** và bổ sung tính năng khôi phục trực tiếp từ Clipboard JSON.

@@ -23,9 +23,21 @@ private final class WeakScriptMessageHandler: NSObject, WKScriptMessageHandler {
 @MainActor
 final class HeadlessEngineViewController: CAPBridgeViewController {
     private var isReady = false
-    private var readyContinuations: [CheckedContinuation<Void, Never>] = []
+    private var readyWaiters: [UUID: CheckedContinuation<Void, Error>] = [:]
     private var pendingCalls: [String: CheckedContinuation<[String: Any], Error>] = [:]
     var onReady: (() -> Void)?
+
+    var isEngineReady: Bool {
+        isReady
+    }
+
+    override func capacitorDidLoad() {
+        super.capacitorDidLoad()
+        // Register nativeBridge AFTER prepareWebView overwrites userContentController with delegationHandler.contentController
+        let handler = WeakScriptMessageHandler(target: self)
+        webView?.configuration.userContentController.removeScriptMessageHandler(forName: "nativeBridge")
+        webView?.configuration.userContentController.add(handler, name: "nativeBridge")
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -42,18 +54,23 @@ final class HeadlessEngineViewController: CAPBridgeViewController {
         webView?.resignFirstResponder()
     }
 
-    override func webViewConfiguration(for instanceConfiguration: InstanceConfiguration) -> WKWebViewConfiguration {
-        let config = super.webViewConfiguration(for: instanceConfiguration)
-        let handler = WeakScriptMessageHandler(target: self)
-        config.userContentController.removeScriptMessageHandler(forName: "nativeBridge")
-        config.userContentController.add(handler, name: "nativeBridge")
-        return config
-    }
-
-    func waitUntilReady() async {
+    func waitUntilReady() async throws {
         if isReady { return }
-        await withCheckedContinuation { continuation in
-            readyContinuations.append(continuation)
+        let waiterId = UUID()
+        try await withCheckedThrowingContinuation { continuation in
+            readyWaiters[waiterId] = continuation
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(nanoseconds: 15_000_000_000)
+                if let timedOut = self?.readyWaiters.removeValue(forKey: waiterId) {
+                    timedOut.resume(
+                        throwing: NSError(
+                            domain: "InstaPhotosBridge",
+                            code: -4,
+                            userInfo: [NSLocalizedDescriptionKey: "Không thể kết nối Telegram Engine. Vui lòng đóng và mở lại ứng dụng."]
+                        )
+                    )
+                }
+            }
         }
     }
 
@@ -63,9 +80,9 @@ final class HeadlessEngineViewController: CAPBridgeViewController {
         switch type {
         case "ready":
             isReady = true
-            let waiters = readyContinuations
-            readyContinuations.removeAll()
-            waiters.forEach { $0.resume() }
+            let waiters = readyWaiters.values
+            readyWaiters.removeAll()
+            waiters.forEach { $0.resume(returning: ()) }
             onReady?()
 
         case "saveMedia":
@@ -128,7 +145,7 @@ final class HeadlessEngineViewController: CAPBridgeViewController {
     }
 
     func invoke(method: String, params: [String: Any] = [:]) async throws -> [String: Any] {
-        await waitUntilReady()
+        try await waitUntilReady()
         guard let webView else {
             throw NSError(
                 domain: "InstaPhotosBridge",

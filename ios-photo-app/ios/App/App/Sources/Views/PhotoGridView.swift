@@ -56,6 +56,7 @@ struct PhotoGridView: View {
                             ForEach(group.photos) { item in
                                 PhotoThumbnailCell(
                                     photo: item,
+                                    mediaRevision: store.mediaRevision,
                                     isSelectionMode: store.isSelectionMode,
                                     isSelected: store.selectedPhotoIds.contains(item.id),
                                     onTap: {
@@ -85,6 +86,7 @@ struct PhotoGridView: View {
 
 struct PhotoThumbnailCell: View {
     let photo: PhotoItem
+    var mediaRevision: Int = 0
     let isSelectionMode: Bool
     let isSelected: Bool
     let onTap: () -> Void
@@ -163,7 +165,7 @@ struct PhotoThumbnailCell: View {
             .onLongPressGesture(minimumDuration: 0.4) {
                 onLongPress()
             }
-            .task(id: photo.messageId) {
+            .task(id: "\(photo.messageId)-\(mediaRevision)") {
                 if let cached = MediaCacheManager.shared.cachedThumbImage(for: photo.messageId) {
                     image = cached
                 } else {

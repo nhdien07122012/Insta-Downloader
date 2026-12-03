@@ -25,15 +25,16 @@ final class RootContainerViewController: UIViewController {
         super.viewDidLoad()
         view.backgroundColor = .black
 
-        // 1. Hidden 1x1 Capacitor WebView hosting Telegram MTProto GramJS engine
+        // 1. Attach store BEFORE loading engineVC.view so early ready signals are captured
+        AppStore.shared.attachEngine(engineVC)
+
+        // 2. Hidden 2x2 Capacitor WebView hosting Telegram MTProto GramJS engine
         addChild(engineVC)
-        engineVC.view.frame = CGRect(x: 0, y: 0, width: 1, height: 1)
+        engineVC.view.frame = CGRect(x: 0, y: 0, width: 2, height: 2)
         engineVC.view.alpha = 0.01
         engineVC.view.isUserInteractionEnabled = false
         view.addSubview(engineVC.view)
         engineVC.didMove(toParent: self)
-
-        AppStore.shared.attachEngine(engineVC)
 
         // 2. Native SwiftUI Liquid Glass UI filling entire screen
         addChild(hostingVC)

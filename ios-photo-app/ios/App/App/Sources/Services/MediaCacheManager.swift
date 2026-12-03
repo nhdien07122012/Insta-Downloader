@@ -119,6 +119,14 @@ final class MediaCacheManager: @unchecked Sendable {
         }
     }
 
+    func flushPendingWrites() async {
+        await withCheckedContinuation { continuation in
+            ioQueue.async {
+                continuation.resume()
+            }
+        }
+    }
+
     func cachedThumbImage(for messageId: Int) -> UIImage? {
         let key = NSString(string: "t_\(messageId)")
         if let mem = thumbCache.object(forKey: key) {

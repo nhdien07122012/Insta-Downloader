@@ -35,6 +35,7 @@ final class AppStore: ObservableObject {
     @Published var cacheStats: CacheStats = CacheStats(count: 0, sizeMB: "0")
     @Published var isVersionAlertOpen: Bool = false
     @Published var albumNavPath = NavigationPath()
+    @Published var mediaRevision: Int = 0
 
     private weak var engine: HeadlessEngineViewController?
     private var toastTask: Task<Void, Never>?
@@ -52,6 +53,11 @@ final class AppStore: ObservableObject {
     func attachEngine(_ engine: HeadlessEngineViewController) {
         self.engine = engine
         engine.onReady = { [weak self] in
+            Task { @MainActor [weak self] in
+                await self?.bootstrapFromEngine()
+            }
+        }
+        if engine.isEngineReady {
             Task { @MainActor [weak self] in
                 await self?.bootstrapFromEngine()
             }
@@ -205,7 +211,7 @@ final class AppStore: ObservableObject {
                 method: "bootstrap",
                 params: ["existingThumbIds": existingIds]
             )
-            applyBootstrapResponse(res)
+            await applyBootstrapResponse(res)
 
             if config.isLoggedIn || !(config.sessionString ?? "").isEmpty {
                 await refreshPhotos(isBackground: true)
@@ -217,9 +223,7 @@ final class AppStore: ObservableObject {
 
     func refreshPhotos(isBackground: Bool = false) async {
         guard let engine else { return }
-        if !isBackground && photos.isEmpty {
-            isLoading = true
-        } else if !isBackground {
+        if !isBackground {
             isLoading = true
         }
         errorMessage = nil
@@ -231,12 +235,15 @@ final class AppStore: ObservableObject {
                 params: [
                     "limit": 80,
                     "existingThumbIds": existingIds,
+                    "config": config.toDictionary(),
                 ]
             )
+            await MediaCacheManager.shared.flushPendingWrites()
             if let rawPhotos = res["photos"] {
                 let parsed = decodePhotos(from: rawPhotos)
                 if !parsed.isEmpty || config.isLoggedIn {
                     photos = parsed
+                    mediaRevision += 1
                 }
             }
             updateCacheStats(from: res["cacheStats"])
@@ -245,7 +252,7 @@ final class AppStore: ObservableObject {
             let msg = error.localizedDescription
             if msg.contains("CHUA_DANG_NHAP") {
                 errorMessage = "Chưa đăng nhập Telegram cá nhân. Vui lòng vào Cài đặt để kết nối."
-            } else if photos.isEmpty {
+            } else if !isBackground || photos.isEmpty {
                 errorMessage = msg
             }
         }
@@ -260,11 +267,13 @@ final class AppStore: ObservableObject {
             do {
                 let res = try await engine.invoke(
                     method: "fetchFullResolution",
-                    params: ["messageId": photo.messageId]
+                    params: [
+                        "messageId": photo.messageId,
+                        "config": config.toDictionary(),
+                    ]
                 )
                 let ext = (res["ext"] as? String) ?? (photo.isVideo ? "mp4" : "jpg")
-                // Give brief settle time for async disk write if small payload just posted
-                try? await Task.sleep(nanoseconds: 120_000_000)
+                await MediaCacheManager.shared.flushPendingWrites()
                 if let diskUrl = MediaCacheManager.shared.existingHDURL(for: photo.messageId, isVideo: ext == "mp4") {
                     return diskUrl
                 }
@@ -356,7 +365,10 @@ final class AppStore: ObservableObject {
         do {
             let res = try await engine?.invoke(
                 method: "deletePhotos",
-                params: ["messageIds": messageIds]
+                params: [
+                    "messageIds": messageIds,
+                    "config": config.toDictionary(),
+                ]
             )
             updateCacheStats(from: res?["cacheStats"])
             showToast("Đã xóa \(targets.count) ảnh thành công", symbol: "trash.fill")
@@ -377,7 +389,10 @@ final class AppStore: ObservableObject {
 
         let res = try await engine?.invoke(
             method: "deletePhotos",
-            params: ["messageIds": [photo.messageId]]
+            params: [
+                "messageIds": [photo.messageId],
+                "config": config.toDictionary(),
+            ]
         )
         updateCacheStats(from: res?["cacheStats"])
         showToast("Đã xóa ảnh thành công", symbol: "trash.fill")
@@ -449,13 +464,25 @@ final class AppStore: ObservableObject {
         guard let engine else {
             throw NSError(domain: "InstaPhotos", code: -1, userInfo: [NSLocalizedDescriptionKey: "Engine chưa sẵn sàng"])
         }
-        _ = try await engine.invoke(method: "sendMediaLink", params: ["url": url])
+        _ = try await engine.invoke(
+            method: "sendMediaLink",
+            params: [
+                "url": url,
+                "config": config.toDictionary(),
+            ]
+        )
     }
 
     func triggerScan(limit: Int = 20) async -> Bool {
         guard let engine else { return false }
         do {
-            let res = try await engine.invoke(method: "triggerScan", params: ["limit": limit])
+            let res = try await engine.invoke(
+                method: "triggerScan",
+                params: [
+                    "limit": limit,
+                    "config": config.toDictionary(),
+                ]
+            )
             let ok = res["ok"] as? Bool ?? false
             if ok {
                 showToast("Đã gửi lệnh /scan \(limit) đến kênh", symbol: "antenna.radiowaves.left.and.right")
@@ -672,7 +699,7 @@ final class AppStore: ObservableObject {
         }
     }
 
-    private func applyBootstrapResponse(_ res: [String: Any]) {
+    private func applyBootstrapResponse(_ res: [String: Any]) async {
         if let cfgDict = res["config"] as? [String: Any],
            let data = try? JSONSerialization.data(withJSONObject: cfgDict),
            let decodedConfig = try? JSONDecoder().decode(TelegramConfig.self, from: data) {
@@ -682,10 +709,7 @@ final class AppStore: ObservableObject {
             if decodedHasCredentials || !nativeHasCredentials {
                 config = decodedConfig
             } else {
-                let nativeConfigSnapshot = config
-                Task {
-                    await self.saveConfig(nativeConfigSnapshot)
-                }
+                await self.saveConfig(config)
             }
         }
 
@@ -693,10 +717,12 @@ final class AppStore: ObservableObject {
             favorites.formUnion(favs)
         }
 
+        await MediaCacheManager.shared.flushPendingWrites()
         if let rawPhotos = res["photos"] {
             let parsed = decodePhotos(from: rawPhotos)
             if !parsed.isEmpty {
                 photos = parsed
+                mediaRevision += 1
             }
         }
 
