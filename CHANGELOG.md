@@ -5,7 +5,7 @@ Toàn bộ các phiên bản cập nhật, mã bản dựng (build number), chi 
 ---
 
 ## [v2.0.0 (Build 24)] - 2026-12-03
-- **Commit SHA**: (Sẽ cập nhật sau khi push)
+- **Commit SHA**: `1507672`
 - **Mục tiêu**: **Tái thiết kế toàn bộ giao diện ứng dụng sang Native SwiftUI Liquid Glass chuẩn Apple iOS 26+** với 100% thành phần điều hướng gốc (`TabView` + `NavigationStack` + `.toolbar`), hiệu ứng thấu kính khúc xạ quang học iOS 26, trình xem ảnh/video ProMotion 120Hz không chớp nháy, bộ icon 3 biến thể Sáng/Tối/Clear-Tinted và biên dịch trực tiếp bằng Xcode 26 / iOS 26 SDK trên CI.
 - **Chi tiết thay đổi**:
   - **Kiến trúc Hybrid-Native Headless Engine (`src/nativeBridge.ts`, `src/main.tsx`, `src/services/photoStorage.ts`, `HeadlessEngineViewController.swift`, `SceneDelegate.swift`)**:
