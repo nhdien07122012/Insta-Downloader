@@ -4,6 +4,32 @@ Toàn bộ các phiên bản cập nhật, mã bản dựng (build number), chi 
 
 ---
 
+## [v2.0.0 (Build 24)] - 2026-12-03
+- **Commit SHA**: (Sẽ cập nhật sau khi push)
+- **Mục tiêu**: **Tái thiết kế toàn bộ giao diện ứng dụng sang Native SwiftUI Liquid Glass chuẩn Apple iOS 26+** với 100% thành phần điều hướng gốc (`TabView` + `NavigationStack` + `.toolbar`), hiệu ứng thấu kính khúc xạ quang học iOS 26, trình xem ảnh/video ProMotion 120Hz không chớp nháy, bộ icon 3 biến thể Sáng/Tối/Clear-Tinted và biên dịch trực tiếp bằng Xcode 26 / iOS 26 SDK trên CI.
+- **Chi tiết thay đổi**:
+  - **Kiến trúc Hybrid-Native Headless Engine (`src/nativeBridge.ts`, `src/main.tsx`, `src/services/photoStorage.ts`, `HeadlessEngineViewController.swift`, `SceneDelegate.swift`)**:
+    - Giữ nguyên 100% engine Telegram MTProto (`GramJS`) và IndexedDB/LocalStorage trên cùng origin `capacitor://localhost` trong WebView ẩn 1x1px, đảm bảo không mất phiên đăng nhập cũ và tự động đồng bộ ảnh/cấu hình/yêu thích sang cache ổ đĩa native (`Caches/InstaPhotosMedia`).
+  - **Tầng Liquid Glass chuẩn iOS 26 (`Sources/Theme/LiquidGlassStyle.swift`)**:
+    - Bổ sung `LiquidGlassGroup` (`GlassEffectContainer`), `.liquidGlassSurface`, `.liquidGlassCapsule`, `.liquidGlassCircle`, `.liquidGlassButton` dùng `#if compiler(>=6.2)` + `if #available(iOS 26.0, *)` kèm fallback `.ultraThinMaterial` cho iOS 18–25 và `.darkFlatCard` chống lồng kính trong kính (No Nested Glass).
+  - **5 Màn hình Native SwiftUI (`Sources/Views/`)**:
+    - `ContentView.swift`: `TabView(selection:)` + `Tab(title, systemImage:, value:)` gốc (Thư viện, Kỷ niệm, Album, Tìm kiếm, Cài đặt) để kích hoạt thanh Menu Bar kính lỏng có giọt thấu kính quang học của iOS 26.
+    - `LibraryView.swift`: Lưới ảnh cuộn trôi xuyên qua thanh TabBar phía dưới, kéo-để-tải-lại (`.refreshable`), bộ lọc, `.toolbar` chuẩn Apple (`topBarLeading`, `Menu` ellipsis ở `topBarTrailing`, `confirmationAction`), và thanh chọn nhiều ảnh nổi Liquid Glass.
+    - `MemoriesView.swift`, `AlbumsView.swift`, `SearchView.swift`, `SettingsView.swift`, `AddPhotoSheet.swift`: 100% SF Symbols, 0 emoji, đồng bộ hoàn toàn luồng OTP/2FA, quét `/scan` thủ công, sao lưu & khôi phục iCloud Drive `.json`.
+    - `PhotoViewerView.swift`: `TabView(.page)` 120Hz + `UIScrollView` pinch/pan/double-tap + `AVPlayer` video + nút nổi Liquid Glass + lưu trực tiếp Camera Roll qua `PHPhotoLibrary`.
+  - **App Icon 3 biến thể (`generate_all_icons.py`, `AppIcon.appiconset/Contents.json`, `Info.plist`)**:
+    - Xuất 3 master `1024x1024` supersampling (`2048x2048` LANCZOS): `AppIcon-Light.png` (RGB), `AppIcon-Dark.png` (RGBA nền trong suốt), `AppIcon-Tinted.png` (RGBA đơn sắc luminosity mask).
+  - **Cấu hình Xcode 26 & CI/CD (`project.pbxproj`, `.github/workflows/build-ipa.yml`)**:
+    - Đặt `IPHONEOS_DEPLOYMENT_TARGET = 18.0`, `SWIFT_VERSION = 5.10`, `MARKETING_VERSION = 2.0.0`, `CURRENT_PROJECT_VERSION = 24`.
+    - Chọn Xcode 26 SDK (`Xcode_26*.app`) trên runner `macos-15`.
+- **Link tải IPA trực tiếp**: [https://github.com/nhdien07122012/Insta-Downloader/releases/latest/download/InstaPhotos.ipa](https://github.com/nhdien07122012/Insta-Downloader/releases/latest/download/InstaPhotos.ipa)
+- **Lệnh hoàn tác mẫu (Rollback)**:
+  ```bash
+  git revert HEAD --no-edit
+  ```
+
+---
+
 ## [v1.6.1 (Build 23)] - 2026-11-19
 - **Commit SHA**: `4f310c9`
 - **Mục tiêu**: **Khắc phục triệt để hiện tượng ảnh bị chớp/nhấp nháy đen/tắt khi vuốt chuyển ảnh (Flicker-Free Apple Carousel & In-Memory HD Cache)**:

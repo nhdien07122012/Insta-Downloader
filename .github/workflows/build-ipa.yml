@@ -37,6 +37,15 @@ jobs:
           cd ios-photo-app
           npx cap sync ios
 
+      - name: Select Xcode 26 SDK
+        run: |
+          XCODE_APP=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -n 1)
+          if [ -n "$XCODE_APP" ]; then
+            sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          fi
+          xcodebuild -version
+          xcrun --show-sdk-version --sdk iphoneos
+
       - name: Build iOS App with Xcode
         run: |
           cd ios-photo-app/ios/App
@@ -56,9 +65,6 @@ jobs:
           cd ios-photo-app/ios/App
           mkdir -p Payload
           cp -r derived_data/Build/Products/Release-iphoneos/App.app Payload/App.app
-          cp App/Assets.xcassets/AppIcon.appiconset/*.png Payload/App.app/ || true
-          cp App/AppIcon*.png Payload/App.app/ || true
-          cp App/iTunesArtwork*.png Payload/App.app/ || true
           zip -qr InstaPhotos.ipa Payload
           echo "=== IPA File Created ==="
           ls -lh InstaPhotos.ipa

@@ -9,7 +9,7 @@ const DB_NAME = "InstaPhotosCacheDB";
 const DB_VERSION = 1;
 const STORE_NAME = "cached_photos";
 
-interface StoredPhotoRecord {
+export interface StoredPhotoRecord {
   messageId: number;
   id: string;
   thumbnailData: ArrayBuffer;
@@ -329,5 +329,47 @@ export async function clearPhotoCache(): Promise<void> {
     });
   } catch (e) {
     console.error("Lỗi khi xóa bộ nhớ đệm:", e);
+  }
+}
+
+/**
+ * Đọc trực tiếp 1 bản ghi thô từ IndexedDB (dùng cho Native Swift Bridge)
+ */
+export async function getRawRecordFromDB(
+  messageId: number
+): Promise<StoredPhotoRecord | null> {
+  try {
+    const db = await openDatabase();
+    return new Promise((resolve) => {
+      const tx = db.transaction(STORE_NAME, "readonly");
+      const store = tx.objectStore(STORE_NAME);
+      const request = store.get(messageId);
+      request.onsuccess = () => resolve((request.result as StoredPhotoRecord) || null);
+      request.onerror = () => resolve(null);
+    });
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Đọc toàn bộ bản ghi thô từ IndexedDB đã sắp xếp mới nhất (dùng cho Native Swift Bridge)
+ */
+export async function getAllRawRecordsFromDB(): Promise<StoredPhotoRecord[]> {
+  try {
+    const db = await openDatabase();
+    return new Promise((resolve) => {
+      const tx = db.transaction(STORE_NAME, "readonly");
+      const store = tx.objectStore(STORE_NAME);
+      const request = store.getAll();
+      request.onsuccess = () => {
+        const records = (request.result || []) as StoredPhotoRecord[];
+        records.sort((a, b) => b.timestamp - a.timestamp);
+        resolve(records);
+      };
+      request.onerror = () => resolve([]);
+    });
+  } catch {
+    return [];
   }
 }
