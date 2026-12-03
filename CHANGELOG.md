@@ -5,7 +5,7 @@ Toàn bộ các phiên bản cập nhật, mã bản dựng (build number), chi 
 ---
 
 ## [v2.0.4 (Build 28)] - 2026-12-03
-- **Commit SHA**: (Sẽ cập nhật sau khi push)
+- **Commit SHA**: `de7010e`
 - **Mục tiêu**: **Khắc phục lỗi chỉ tải được ảnh đến ngày 24/11/2026 do giới hạn 80 tin nhắn gần nhất — nâng cấp cơ chế phân trang `offsetId` đồng bộ toàn bộ lịch sử kênh**.
 - **Chi tiết thay đổi**:
   - `ios-photo-app/src/services/telegramClient.ts` & `ios-photo-app/src/nativeBridge.ts`:
