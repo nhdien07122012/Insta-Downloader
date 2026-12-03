@@ -14,8 +14,8 @@ private final class WeakScriptMessageHandler: NSObject, WKScriptMessageHandler {
         didReceive message: WKScriptMessage
     ) {
         guard let body = message.body as? [String: Any] else { return }
-        Task { @MainActor [weak self] in
-            self?.target?.handleBridgeMessage(body)
+        MainActor.assumeIsolated {
+            self.target?.handleBridgeMessage(body)
         }
     }
 }

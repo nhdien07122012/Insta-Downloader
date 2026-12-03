@@ -110,8 +110,8 @@ struct PhotoViewerView: View {
     @ViewBuilder
     private func viewerChromeOverlay(for photo: PhotoItem) -> some View {
         VStack {
-            HStack(spacing: 10) {
-                LiquidGlassGroup(spacing: 10) {
+            LiquidGlassGroup(spacing: 10) {
+                HStack(spacing: 10) {
                     Button {
                         dismiss()
                     } label: {
