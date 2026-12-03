@@ -4,6 +4,21 @@ Toàn bộ các phiên bản cập nhật, mã bản dựng (build number), chi 
 
 ---
 
+## [v2.0.3 (Build 27)] - 2026-12-03
+- **Commit SHA**: (Sẽ cập nhật sau khi push)
+- **Mục tiêu**: **Khắc phục lỗi `"JavaScript execution returned a result of an unsupported type"` khi `WKWebView.evaluateJavaScript` gọi hàm `async` trên `nativeBridge`**.
+- **Chi tiết thay đổi**:
+  - `ios-photo-app/ios/App/App/Sources/Services/HeadlessEngineViewController.swift`:
+    - Cập nhật biểu thức `evaluateJavaScript` trả về kiểu nguyên thủy `true` / `false` (`if (window.__INSTA_BRIDGE__) { void window.__INSTA_BRIDGE__.invoke(...); true; } else { false; }`) thay vì trả về đối tượng JavaScript `Promise` vốn không được `WKWebView` hỗ trợ serialize.
+  - Cập nhật phiên bản lên `v2.0.3 (Build 27)` trong `project.pbxproj`, `package.json`, `SettingsView.swift`, `ContentView.swift`, `SettingsModal.tsx`.
+- **Link tải IPA trực tiếp**: [https://github.com/nhdien07122012/Insta-Downloader/releases/latest/download/InstaPhotos.ipa](https://github.com/nhdien07122012/Insta-Downloader/releases/latest/download/InstaPhotos.ipa)
+- **Lệnh hoàn tác mẫu (Rollback)**:
+  ```bash
+  git revert HEAD --no-edit
+  ```
+
+---
+
 ## [v2.0.2 (Build 26)] - 2026-12-03
 - **Commit SHA**: `695057d`
 - **Mục tiêu**: **Khắc phục triệt để lỗi treo vô hạn `"Đang tải ảnh từ Telegram..."` do `CAPBridgeViewController` ghi đè `userContentController` làm mất `nativeBridge`**.

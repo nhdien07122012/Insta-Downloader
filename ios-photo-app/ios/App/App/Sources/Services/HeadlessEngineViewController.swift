@@ -171,11 +171,21 @@ final class HeadlessEngineViewController: CAPBridgeViewController {
 
         return try await withCheckedThrowingContinuation { continuation in
             pendingCalls[requestId] = continuation
-            let script = "window.__INSTA_BRIDGE__ && window.__INSTA_BRIDGE__.invoke(\(jsonString));"
-            webView.evaluateJavaScript(script) { _, error in
+            let script = "if (window.__INSTA_BRIDGE__) { void window.__INSTA_BRIDGE__.invoke(\(jsonString)); true; } else { false; }"
+            webView.evaluateJavaScript(script) { result, error in
                 if let error {
                     if let pending = self.pendingCalls.removeValue(forKey: requestId) {
                         pending.resume(throwing: error)
+                    }
+                } else if let started = result as? Bool, !started {
+                    if let pending = self.pendingCalls.removeValue(forKey: requestId) {
+                        pending.resume(
+                            throwing: NSError(
+                                domain: "InstaPhotosBridge",
+                                code: -5,
+                                userInfo: [NSLocalizedDescriptionKey: "Telegram Bridge chưa khởi tạo xong."]
+                            )
+                        )
                     }
                 }
             }
