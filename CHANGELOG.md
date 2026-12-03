@@ -5,7 +5,7 @@ Toàn bộ các phiên bản cập nhật, mã bản dựng (build number), chi 
 ---
 
 ## [v2.0.1 (Build 25)] - 2026-12-03
-- **Commit SHA**: (Sẽ cập nhật sau khi push)
+- **Commit SHA**: `e6d95b5`
 - **Mục tiêu**: **Khắc phục triệt để lỗi không thể khôi phục file cấu hình JSON của các phiên bản trước từ Tệp / iCloud Drive** và bổ sung tính năng khôi phục trực tiếp từ Clipboard JSON.
 - **Chi tiết thay đổi**:
   - `ios-photo-app/ios/App/App/Sources/Views/SettingsView.swift`:
