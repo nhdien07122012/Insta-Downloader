@@ -76,7 +76,7 @@ struct SettingsView: View {
                 offlineCacheSection
 
                 VStack(spacing: 4) {
-                    Text("InstaPhotos v2.0.4 • Build 28")
+                    Text("InstaPhotos v2.1.0 • Build 29")
                         .font(.caption2.weight(.semibold))
                         .foregroundStyle(.secondary)
                     Text("Native SwiftUI Liquid Glass iOS 26")

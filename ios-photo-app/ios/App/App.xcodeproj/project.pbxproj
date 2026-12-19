@@ -30,6 +30,7 @@
 		A10000120000000000000012 /* PhotoViewerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000120000000000000012 /* PhotoViewerView.swift */; };
 		A10000130000000000000013 /* AddPhotoSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000130000000000000013 /* AddPhotoSheet.swift */; };
 		A10000140000000000000014 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000140000000000000014 /* ContentView.swift */; };
+		A10000150000000000000015 /* SlideshowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000150000000000000015 /* SlideshowView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -58,6 +59,7 @@
 		B10000120000000000000012 /* PhotoViewerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoViewerView.swift; sourceTree = "<group>"; };
 		B10000130000000000000013 /* AddPhotoSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddPhotoSheet.swift; sourceTree = "<group>"; };
 		B10000140000000000000014 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		B10000150000000000000015 /* SlideshowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SlideshowView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -155,6 +157,7 @@
 				B10000120000000000000012 /* PhotoViewerView.swift */,
 				B10000130000000000000013 /* AddPhotoSheet.swift */,
 				B10000140000000000000014 /* ContentView.swift */,
+				B10000150000000000000015 /* SlideshowView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -256,6 +259,7 @@
 				A10000120000000000000012 /* PhotoViewerView.swift in Sources */,
 				A10000130000000000000013 /* AddPhotoSheet.swift in Sources */,
 				A10000140000000000000014 /* ContentView.swift in Sources */,
+				A10000150000000000000015 /* SlideshowView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -396,14 +400,14 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 28;
+				CURRENT_PROJECT_VERSION = 29;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.0.4;
+				MARKETING_VERSION = 2.1.0;
 				OTHER_SWIFT_FLAGS = "$(inherited) \"-D\" \"COCOAPODS\" \"-DDEBUG\"";
 				PRODUCT_BUNDLE_IDENTIFIER = com.diennguyen.instaphotos;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -418,14 +422,14 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 28;
+				CURRENT_PROJECT_VERSION = 29;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.0.4;
+				MARKETING_VERSION = 2.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.diennguyen.instaphotos;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";

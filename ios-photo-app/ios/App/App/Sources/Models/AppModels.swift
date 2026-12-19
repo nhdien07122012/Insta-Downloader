@@ -157,6 +157,32 @@ struct ViewerContext: Identifiable {
     let initialPhotoId: String
 }
 
+struct SlideshowContext: Identifiable {
+    let id = UUID()
+    let title: String
+    let photos: [PhotoItem]
+}
+
+enum SlideshowSpeed: Double, CaseIterable, Identifiable {
+    case fast = 2
+    case normal = 3
+    case medium = 5
+    case slow = 8
+    case relaxed = 12
+
+    var id: Double { rawValue }
+
+    var label: String {
+        switch self {
+        case .fast: return "2 giây"
+        case .normal: return "3 giây"
+        case .medium: return "5 giây"
+        case .slow: return "8 giây"
+        case .relaxed: return "12 giây"
+        }
+    }
+}
+
 struct BackupPayload: Codable {
     let app: String
     let version: String

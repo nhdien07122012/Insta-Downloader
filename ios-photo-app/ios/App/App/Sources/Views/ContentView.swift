@@ -89,6 +89,10 @@ struct ContentView: View {
             PhotoViewerView(context: context)
                 .environmentObject(store)
         }
+        .fullScreenCover(item: $store.slideshowContext) { context in
+            SlideshowView(context: context)
+                .environmentObject(store)
+        }
         .confirmationDialog(
             "Xóa \(store.selectedPhotoIds.count) ảnh đã chọn?",
             isPresented: $store.isBatchDeleteAlertOpen,
@@ -104,7 +108,7 @@ struct ContentView: View {
         .alert("InstaPhotos", isPresented: $store.isVersionAlertOpen) {
             Button("Đóng", role: .cancel) {}
         } message: {
-            Text("Phiên bản 2.0.4 (Build 28)\nGiao diện Native SwiftUI Liquid Glass iOS 26+")
+            Text("Phiên bản 2.1.0 (Build 29)\nGiao diện Native SwiftUI Liquid Glass iOS 26+")
         }
     }
 

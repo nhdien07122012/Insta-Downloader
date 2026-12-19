@@ -267,5 +267,16 @@ struct AlbumDetailView: View {
         .background(Color.black)
         .navigationTitle("\(album.photos.count) ảnh")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if !album.photos.filter({ !$0.isVideo }).isEmpty {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        store.startRandomSlideshow(from: album.photos, title: album.title)
+                    } label: {
+                        Label("Trình chiếu", systemImage: "play.fill")
+                    }
+                }
+            }
+        }
     }
 }

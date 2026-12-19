@@ -282,6 +282,15 @@ struct LibraryView: View {
 
                     if !store.filteredPhotos.isEmpty {
                         Button {
+                            store.startRandomSlideshow(
+                                from: store.activeFilter == .all ? store.photos : store.filteredPhotos,
+                                title: store.activeFilter == .all ? "Trình chiếu ngẫu nhiên" : "Trình chiếu: \(store.activeFilter.rawValue)"
+                            )
+                        } label: {
+                            Label("Trình chiếu ngẫu nhiên", systemImage: "shuffle")
+                        }
+
+                        Button {
                             store.enterSelectionMode()
                         } label: {
                             Label("Chọn nhiều ảnh", systemImage: "checkmark.circle")

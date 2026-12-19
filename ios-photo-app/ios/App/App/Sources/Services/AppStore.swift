@@ -32,6 +32,7 @@ final class AppStore: ObservableObject {
     @Published var isAddSheetOpen: Bool = false
     @Published var pendingAddURL: String = ""
     @Published var viewerContext: ViewerContext? = nil
+    @Published var slideshowContext: SlideshowContext? = nil
     @Published var cacheStats: CacheStats = CacheStats(count: 0, sizeMB: "0")
     @Published var isVersionAlertOpen: Bool = false
     @Published var albumNavPath = NavigationPath()
@@ -423,6 +424,21 @@ final class AppStore: ObservableObject {
     }
 
     // MARK: - Favorites & Selection
+
+    func startRandomSlideshow(
+        from sourcePhotos: [PhotoItem]? = nil,
+        title: String = "Trình chiếu ngẫu nhiên"
+    ) {
+        let candidates = (sourcePhotos ?? photos).filter { !$0.isVideo }
+        guard !candidates.isEmpty else {
+            showToast("Chưa có ảnh nào để trình chiếu", symbol: "photo.on.rectangle.angled")
+            return
+        }
+        slideshowContext = SlideshowContext(
+            title: title,
+            photos: candidates.shuffled()
+        )
+    }
 
     func isFavorite(_ photo: PhotoItem) -> Bool {
         favorites.contains(photo.id) || favorites.contains(String(photo.messageId))

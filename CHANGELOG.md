@@ -4,6 +4,24 @@ Toàn bộ các phiên bản cập nhật, mã bản dựng (build number), chi 
 
 ---
 
+## [v2.1.0 (Build 29)] - 2026-12-20
+- **Commit SHA**: (Sẽ cập nhật sau khi push)
+- **Mục tiêu**: **Ra mắt tính năng Trình chiếu ngẫu nhiên (Random Slideshow) toàn bộ ảnh trong Kênh Telegram** với giao diện Liquid Glass chuẩn iOS 26+, hiệu ứng chuyển động mượt mà và điều khiển trực quan.
+- **Chi tiết thay đổi**:
+  - `ios-photo-app/ios/App/App/Sources/Views/SlideshowView.swift`:
+    - Màn hình trình chiếu toàn màn hình nền tối với backdrop mờ ambient, chuyển cảnh mờ dần (crossfade) kết hợp hiệu ứng Ken Burns nhẹ nhàng và nạp trước 2 ảnh HD kế tiếp.
+    - Cụm điều khiển nổi Liquid Glass: Phát/Tạm dừng, Trước/Tiếp, Xáo trộn lại hàng đợi, Yêu thích, thanh tiến trình thời gian, vuốt ngang để chuyển nhanh, chạm để ẩn/hiện thanh điều khiển.
+    - Menu tùy chỉnh: chọn tốc độ chuyển ảnh (`2s / 3s / 5s / 8s / 12s`), bật/tắt hiệu ứng chuyển động, lặp vô hạn (tự động xáo trộn lại khi hết vòng), giữ sáng màn hình khi đang phát (`isIdleTimerDisabled`).
+  - `MemoriesView.swift`, `LibraryView.swift`, `AlbumsView.swift`, `ContentView.swift`, `AppModels.swift`, `AppStore.swift`:
+    - Đặt thẻ **Trình chiếu ngẫu nhiên** nổi bật đầu tab **Kỷ niệm** kèm nút phát nhanh trên toolbar; bổ sung **Trình chiếu ngẫu nhiên** trong menu `...` của tab **Thư viện** (hỗ trợ theo bộ lọc hiện tại) và nút phát trên toolbar trong **Chi tiết Album**.
+- **Link tải IPA trực tiếp**: [https://github.com/nhdien07122012/Insta-Downloader/releases/latest/download/InstaPhotos.ipa](https://github.com/nhdien07122012/Insta-Downloader/releases/latest/download/InstaPhotos.ipa)
+- **Lệnh hoàn tác mẫu (Rollback)**:
+  ```bash
+  git revert HEAD --no-edit
+  ```
+
+---
+
 ## [v2.0.4 (Build 28)] - 2026-12-03
 - **Commit SHA**: `de7010e`
 - **Mục tiêu**: **Khắc phục lỗi chỉ tải được ảnh đến ngày 24/11/2026 do giới hạn 80 tin nhắn gần nhất — nâng cấp cơ chế phân trang `offsetId` đồng bộ toàn bộ lịch sử kênh**.

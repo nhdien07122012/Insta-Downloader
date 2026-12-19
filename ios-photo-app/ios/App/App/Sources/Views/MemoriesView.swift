@@ -16,6 +16,41 @@ struct MemoriesView: View {
                 }
                 .padding(.horizontal, 16)
 
+                let slideshowPhotoCount = store.photos.filter { !$0.isVideo }.count
+                if slideshowPhotoCount > 0 {
+                    HStack(spacing: 12) {
+                        Image(systemName: "play.rectangle.on.rectangle.fill")
+                            .font(.title3)
+                            .foregroundStyle(.pink)
+                            .frame(width: 42, height: 42)
+                            .background(Color.pink.opacity(0.18), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Trình chiếu ngẫu nhiên")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.white)
+                            Text("Phát ngẫu nhiên \(slideshowPhotoCount) ảnh từ Kênh")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+
+                        Spacer()
+
+                        Button {
+                            store.startRandomSlideshow()
+                        } label: {
+                            Label("Phát", systemImage: "play.fill")
+                                .font(.caption.weight(.semibold))
+                                .lineLimit(1)
+                                .fixedSize()
+                        }
+                        .liquidGlassButton(prominent: true, tint: .pink)
+                    }
+                    .padding(14)
+                    .darkFlatCard(cornerRadius: 18)
+                    .padding(.horizontal, 16)
+                }
+
                 if let hero = store.photos.first {
                     Button {
                         store.viewerContext = ViewerContext(photos: store.photos, initialPhotoId: hero.id)
@@ -135,6 +170,15 @@ struct MemoriesView: View {
         .navigationTitle("Kỷ niệm")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button {
+                    store.startRandomSlideshow()
+                } label: {
+                    Label("Trình chiếu", systemImage: "play.rectangle.on.rectangle")
+                }
+                .disabled(store.photos.filter { !$0.isVideo }.isEmpty)
+            }
+
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Button {
