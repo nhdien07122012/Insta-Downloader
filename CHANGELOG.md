@@ -5,7 +5,7 @@ Toàn bộ các phiên bản cập nhật, mã bản dựng (build number), chi 
 ---
 
 ## [v2.1.0 (Build 29)] - 2026-12-20
-- **Commit SHA**: (Sẽ cập nhật sau khi push)
+- **Commit SHA**: `eb450f8`
 - **Mục tiêu**: **Ra mắt tính năng Trình chiếu ngẫu nhiên (Random Slideshow) toàn bộ ảnh trong Kênh Telegram** với giao diện Liquid Glass chuẩn iOS 26+, hiệu ứng chuyển động mượt mà và điều khiển trực quan.
 - **Chi tiết thay đổi**:
   - `ios-photo-app/ios/App/App/Sources/Views/SlideshowView.swift`:
